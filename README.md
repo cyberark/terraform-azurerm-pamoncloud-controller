@@ -63,7 +63,7 @@ No modules.
 | <a name="input_subnet_cidr"></a> [subnet\_cidr](#input\_subnet\_cidr) | CIDR block for the subnet | `string` | `"10.0.1.0/24"` |
 | <a name="input_allowed_ssh_cidr"></a> [allowed\_ssh\_cidr](#input\_allowed\_ssh\_cidr) | List of CIDR blocks allowed for SSH inbound access to the controller VM. Must NOT include 0.0.0.0/0 or ::/0. | `list(string)` | n/a |
 | <a name="input_vm_admin_user"></a> [vm\_admin\_user](#input\_vm\_admin\_user) | Admin user for the VM | `string` | `"azureadmin"` |
-| <a name="input_vm_size"></a> [vm\_size](#input\_vm\_size) | VM size for the controller | `string` | `"Standard_D2s_v3"` |
+| <a name="input_vm_size"></a> [vm\_size](#input\_vm\_size) | VM size for the controller | `string` | `"Standard_B2s_v2"` |
 | <a name="input_storage_account_id"></a> [storage\_account\_id](#input\_storage\_account\_id) | Resource ID of the storage account containing the BYOI zip | `string` | n/a |
 | <a name="input_container_name"></a> [container\_name](#input\_container\_name) | Name of the storage account container with BYOI zip | `string` | n/a |
 | <a name="input_file_name"></a> [file\_name](#input\_file\_name) | BYOI zip file name to be downloaded from Azure storage account | `string` | n/a |
@@ -117,6 +117,10 @@ The controller's user-assigned managed identity is granted only the privileges i
 
 The `allowed_ssh_cidr` variable is required (no default) and validated to reject `0.0.0.0/0` / `::/0`, so SSH on port 22 is only ever opened to operator/jumpbox CIDRs that the deployer explicitly supplies.
 
+## State backend security
+
+The module's `tls_private_key` and `local_sensitive_file` both store the VM SSH private key in the Terraform state in cleartext; the sensitive marking only hides it from plan and show output. Use an encrypted remote backend with restricted access, and do not keep the state on a shared workstation. The generated `controller_vm_private_key.pem` is written to the working directory with mode `0600`. Any later `terraform apply` rewrites it if it is missing, so delete it after every apply or move it to a secure location.
+
 ## Software supply chain
 
 The controller's first-boot tooling (Azure CLI and Packer) is installed by `cloud-init`'s native `apt:` module from the vendors' **signed apt repositories**, with the public signing keys embedded directly in [`files/cloud-init.yaml.tpl`](files/cloud-init.yaml.tpl). Every package is verified by `apt` against a signed `Release` file before installation.
@@ -124,7 +128,7 @@ The controller's first-boot tooling (Azure CLI and Packer) is installed by `clou
 | Package    | Source                                                       | Signing key fingerprint                                                          |
 |------------|--------------------------------------------------------------|----------------------------------------------------------------------------------|
 | `azure-cli`| `https://packages.microsoft.com/repos/azure-cli/ jammy main` | `BC52 8686 B50D 79E3 39D3  721C EB3E 94AD BE12 29CF` (Microsoft Release signing) |
-| `packer`   | `https://apt.releases.hashicorp.com jammy main`              | `798A EC65 4E5C 1542 8C8E  42EE AA16 FCBC A621 E701` (HashiCorp Security)        |
+| `packer`   | `https://apt.releases.hashicorp.com jammy main`              | `D55C 0D1A C78A 8D81 26CB  631C FC9C A96A CA02 6560` (HashiCorp Security)        |
 
 Packer is pinned to version `1.13.1` (resolved as the apt package `packer=1.13.1-1`) in the `packages:` list of [`files/cloud-init.yaml.tpl`](files/cloud-init.yaml.tpl) and is then placed on `apt-mark hold` so unattended-upgrades cannot silently drift it. To bump Packer, edit that literal, confirm the new version exists at `https://apt.releases.hashicorp.com/dists/jammy/main/binary-amd64/Packages`, and re-apply.
 

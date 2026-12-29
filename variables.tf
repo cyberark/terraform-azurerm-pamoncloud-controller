@@ -71,7 +71,7 @@ variable "vm_admin_user" {
 variable "vm_size" {
   description = "The size of the VM"
   type        = string
-  default     = "Standard_D2s_v3"
+  default     = "Standard_B2s_v2"
 }
 
 variable "storage_account_id" {

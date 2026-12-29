@@ -155,6 +155,7 @@ resource "azurerm_public_ip" "controller_public_ip" {
   resource_group_name = azurerm_resource_group.controller_rg.name
   location            = azurerm_resource_group.controller_rg.location
   allocation_method   = "Static"
+  sku                 = "Standard"
 }
 
 resource "azurerm_network_interface" "controller_network_interface" {
@@ -178,11 +179,19 @@ resource "tls_private_key" "controller_vm_ssh_key" {
   rsa_bits  = 4096
 }
 
-# Save the private key as a file
-resource "local_file" "controller_vm_private_key" {
+# Save the private key as a file. Sensitive variant keeps the key out of plan output.
+resource "local_sensitive_file" "controller_vm_private_key" {
   content         = tls_private_key.controller_vm_ssh_key.private_key_pem
   filename        = "${path.cwd}/controller_vm_private_key.pem"
   file_permission = "0600"
+}
+
+# Forget the old local_file address without deleting the existing .pem.
+removed {
+  from = local_file.controller_vm_private_key
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "azurerm_virtual_machine" "controller_vm" {

@@ -3,7 +3,7 @@ locals {
   location            = "westeurope"
   vnet_cidr           = "10.0.0.0/16"
   subnet_cidr         = "10.0.1.0/24"
-  vm_size             = "Standard_D2s_v3"
+  vm_size             = "Standard_B2s_v2"
   vm_admin_user       = "azureadmin"
 }
 

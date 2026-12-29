@@ -37,3 +37,6 @@ override.tf.json
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
+# SSH private key that the module writes to the Terraform working directory
+controller_vm_private_key.pem
+**/controller_vm_private_key.pem
